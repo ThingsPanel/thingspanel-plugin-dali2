@@ -13,3 +13,5 @@
 | IEC 62386-102 | 场景查询 `QUERY SCENE LEVEL` 为 `0xB0` 至 `0xBF`，组查询分为 `QUERY GROUPS 0-7` `0xC0` 和 `QUERY GROUPS 8-15` `0xC1`。未设置场景的返回值 `0xFF` 按 MASK 处理。 | 仅实现只读查询。标准全文及适用版本仍需按项目合规流程取得和核实。 |
 
 本连接器 Go 直接依赖 ThingsPanel Device Connector SDK `v1.1.0` 与 Eclipse Paho MQTT `v1.5.0`，传递依赖及已知许可见 `README.zh-CN.md`。SDK 的官方 Apache-2.0 追溯授权覆盖 v1.1.0，见 `licenses/device-connector-sdk-go/`。
+
+本次新增查询部分的 MIT 完整文本见 `licenses/first-party-additions-MIT.txt`。既有 Apache-2.0 授权及第三方范围保持不变。

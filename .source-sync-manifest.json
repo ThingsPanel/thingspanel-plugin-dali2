@@ -21,6 +21,7 @@
     "licenses/Go-LICENSE",
     "licenses/device-connector-sdk-go/LICENSE",
     "licenses/device-connector-sdk-go/LICENSE_SCOPE.md",
+    "licenses/first-party-additions-MIT.txt",
     "licenses/github.com_eclipse_paho.mqtt.golang/LICENSE",
     "licenses/github.com_eclipse_paho.mqtt.golang/NOTICE.md",
     "licenses/github.com_eclipse_paho.mqtt.golang/edl-v10",
