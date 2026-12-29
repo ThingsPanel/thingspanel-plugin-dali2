@@ -1,0 +1,41 @@
+name: Campus exact-source release
+on:
+  workflow_dispatch:
+  push:
+    branches: [campus1229-release]
+permissions:
+  contents: read
+  packages: write
+jobs:
+  image:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 0b3bbb34d97b9ea83ca1dd6704c3ec60da77ed27
+      - uses: docker/setup-qemu-action@v3
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/build-push-action@v6
+        id: image
+        with:
+          context: .
+          push: true
+          platforms: linux/amd64,linux/arm64
+          provenance: false
+          sbom: false
+          tags: ghcr.io/thingspanel/thingspanel-plugin-dali2:1.0.1
+      - name: Save exact release receipt
+        env:
+          DIGEST: ${{ steps.image.outputs.digest }}
+        run: |
+          printf 'source=%s\nimage=%s@%s\n' '0b3bbb34d97b9ea83ca1dd6704c3ec60da77ed27' 'ghcr.io/thingspanel/thingspanel-plugin-dali2' "$DIGEST" > release.txt
+          cat release.txt >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: exact-release-receipt
+          path: release.txt
