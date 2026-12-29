@@ -36,6 +36,7 @@ func Schema() map[string]any {
 		"type": "object", "title": "DALI-2 接入点",
 		"required": []string{"bridge_host", "source_id"},
 		"properties": map[string]any{
+			"enable_control":    map[string]any{"type": "boolean", "title": "授权灯光控制", "default": false},
 			"bridge_host":       map[string]any{"type": "string", "title": "daliserver 地址", "description": "运行 daliserver 的主机名或 IP"},
 			"bridge_port":       map[string]any{"type": "integer", "title": "daliserver TCP 端口", "default": 55825, "minimum": 1, "maximum": 65535},
 			"source_id":         map[string]any{"type": "string", "title": "接入点唯一编号", "description": "同一 DALI 总线保持固定，不同总线使用不同值"},
@@ -91,7 +92,10 @@ func intConfig(cfg map[string]any, key string, fallback int) (int, error) {
 // transfer completed without a backward response, status 1 carries the response,
 // and status 255 indicates a transfer error.
 func daliCommand(ctx context.Context, cfg bridgeConfig, shortAddress byte, command byte) (byte, bool, error) {
-	address := (shortAddress << 1) | 1
+	return daliFrame(ctx, cfg, (shortAddress<<1)|1, command)
+}
+
+func daliFrame(ctx context.Context, cfg bridgeConfig, address, command byte) (byte, bool, error) {
 	dialer := net.Dialer{Timeout: cfg.timeout}
 	conn, err := dialer.DialContext(ctx, "tcp", net.JoinHostPort(cfg.host, strconv.Itoa(cfg.port)))
 	if err != nil {
@@ -121,7 +125,7 @@ func daliCommand(ctx context.Context, cfg bridgeConfig, shortAddress byte, comma
 	case 1:
 		return response[2], true, nil
 	case 255:
-		return 0, false, fmt.Errorf("daliserver reports DALI transfer error at short address %d", shortAddress)
+		return 0, false, fmt.Errorf("daliserver reports DALI transfer error at short address %d", address)
 	default:
 		return 0, false, fmt.Errorf("unexpected daliserver status %d", response[1])
 	}

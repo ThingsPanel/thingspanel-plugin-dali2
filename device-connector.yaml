@@ -2,11 +2,11 @@ apiVersion: device-connector/v1alpha1
 kind: DeviceConnectorManifest
 metadata:
   name: dali2
-  displayName: "DALI-2"
+  displayName: "DALI-2灯具监测与授权控制"
   connectorKey: dali2
-  version: "1.0.0"
+  version: "1.1.0"
 spec:
-  image: registry.example.com/dali2-connector:1.0.0
+  image: ghcr.io/thingspanel/thingspanel-plugin-dali2:1.1.0
   httpPort: 9001
   healthCheckPath: /health
   mqttTopicPrefix: "plugin/dali2/"

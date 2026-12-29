@@ -16,16 +16,18 @@ import (
 )
 
 type handler struct {
-	info      sdk.ConnectorInfo
-	mu        sync.RWMutex
-	bound     map[string]map[string]any // platform device ID -> merged service and device config
-	tokens    map[string]string
-	clients   map[string]mqtt.Client
-	reconcile chan struct{}
+	info         sdk.ConnectorInfo
+	mu           sync.RWMutex
+	bound        map[string]map[string]any // platform device ID -> merged service and device config
+	tokens       map[string]string
+	clients      map[string]mqtt.Client
+	controlMu    sync.Mutex
+	seenCommands map[string]bool
+	reconcile    chan struct{}
 }
 
 func newHandler(info sdk.ConnectorInfo) *handler {
-	return &handler{info: info, bound: map[string]map[string]any{}, tokens: map[string]string{}, clients: map[string]mqtt.Client{}, reconcile: make(chan struct{}, 1)}
+	return &handler{info: info, seenCommands: map[string]bool{}, bound: map[string]map[string]any{}, tokens: map[string]string{}, clients: map[string]mqtt.Client{}, reconcile: make(chan struct{}, 1)}
 }
 
 func (h *handler) FormConfigFor(ctx context.Context, req sdk.FormConfigRequest) (sdk.FormConfig, error) {
@@ -261,6 +263,7 @@ func (h *handler) mqttClient(deviceID, token string) mqtt.Client {
 		return nil
 	}
 	h.clients[deviceID] = c
+	go h.subscribeControl(c, deviceID, clone(h.bound[deviceID]))
 	return c
 }
 
