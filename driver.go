@@ -15,10 +15,13 @@ import (
 // The server itself drives a Tridonic DALI USB adapter. DALI short addresses are
 // encoded in the address byte as (shortAddress << 1) | 1 for gear commands.
 const (
-	daliServerProtocol = 2
-	daliQueryStatus    = 0x90
-	daliQueryActual    = 0xA0
-	maxShortAddress    = 63
+	daliServerProtocol  = 2
+	daliQueryStatus     = 0x90
+	daliQueryActual     = 0xA0
+	daliQuerySceneBase  = 0xB0
+	daliQueryGroupsLow  = 0xC0
+	daliQueryGroupsHigh = 0xC1
+	maxShortAddress     = 63
 )
 
 type bridgeConfig struct {
@@ -182,6 +185,31 @@ func Collect(ctx context.Context, cfg map[string]any) (map[string]map[string]any
 		if err != nil {
 			return nil, fmt.Errorf("query actual level at short address %d: %w", address, err)
 		}
+		groups := make([]int, 0, 16)
+		for bank, command := range []byte{daliQueryGroupsLow, daliQueryGroupsHigh} {
+			mask, hasGroups, err := daliCommand(ctx, bridge, byte(address), command)
+			if err != nil {
+				return nil, fmt.Errorf("query groups %d-%d at short address %d: %w", bank*8, bank*8+7, address, err)
+			}
+			if hasGroups {
+				for bit := 0; bit < 8; bit++ {
+					if mask&(1<<bit) != 0 {
+						groups = append(groups, bank*8+bit)
+					}
+				}
+			}
+		}
+		scenes := make(map[string]int, 16)
+		for scene := 0; scene < 16; scene++ {
+			value, hasScene, err := daliCommand(ctx, bridge, byte(address), byte(daliQuerySceneBase+scene))
+			if err != nil {
+				return nil, fmt.Errorf("query scene %d at short address %d: %w", scene, address, err)
+			}
+			// 0xFF is the standard MASK response for an unprogrammed scene.
+			if hasScene && value != 0xFF {
+				scenes[strconv.Itoa(scene)] = int(value)
+			}
+		}
 		id := fmt.Sprintf("short-%02d", address)
 		metrics := map[string]any{
 			"short_address":         address,
@@ -193,6 +221,8 @@ func Collect(ctx context.Context, cfg map[string]any) (map[string]map[string]any
 			"reset_state":           status&0x04 != 0,
 			"missing_short_address": status&0x02 != 0,
 			"power_failure":         status&0x01 != 0,
+			"group_memberships":     groups,
+			"scene_levels_raw":      scenes,
 		}
 		if hasLevel {
 			metrics["actual_level_raw"] = int(level)

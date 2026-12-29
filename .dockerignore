@@ -12,7 +12,3 @@ upstream
 *.test
 device-simulator
 coverage.out
-
-live/
-**/*.pem
-**/*.key

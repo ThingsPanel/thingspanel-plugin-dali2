@@ -73,6 +73,14 @@ func TestDiscoverAndCollectRealDALIQueries(t *testing.T) {
 				level = 0
 			}
 			return [4]byte{2, 1, level, 0}
+		case short == 0 && command == daliQueryGroupsLow:
+			return [4]byte{2, 1, 0x81, 0} // groups 0 and 7
+		case short == 0 && command == daliQueryGroupsHigh:
+			return [4]byte{2, 1, 0x02, 0} // group 9
+		case short == 0 && command == daliQuerySceneBase:
+			return [4]byte{2, 1, 96, 0}
+		case short == 0 && command == daliQuerySceneBase+3:
+			return [4]byte{2, 1, 0xFF, 0} // unprogrammed scene
 		default:
 			return [4]byte{2, 0, 0, 0}
 		}
@@ -93,9 +101,50 @@ func TestDiscoverAndCollectRealDALIQueries(t *testing.T) {
 	if zero["lamp_on"] != true || zero["actual_level_raw"] != 127 {
 		t.Fatalf("bad address 0 telemetry: %#v", zero)
 	}
+	if got := zero["group_memberships"].([]int); len(got) != 3 || got[0] != 0 || got[1] != 7 || got[2] != 9 {
+		t.Fatalf("bad group mask decode: %#v", zero["group_memberships"])
+	}
+	if got := zero["scene_levels_raw"].(map[string]int); len(got) != 1 || got["0"] != 96 {
+		t.Fatalf("bad scene query decode or MASK handling: %#v", zero["scene_levels_raw"])
+	}
 	three := readings["short-03"]
 	if three["gear_failure"] != true || three["lamp_failure"] != true || three["power_failure"] != true || three["actual_level_raw"] != 0 {
 		t.Fatalf("bad address 3 telemetry: %#v", three)
+	}
+}
+
+func TestDALIQueriesAreReadOnlyAndUseExpectedCommands(t *testing.T) {
+	seen := map[byte]int{}
+	addr := fakeDaliserver(t, func(encoded, command byte) [4]byte {
+		if encoded != 1 {
+			t.Errorf("unexpected short address encoding %#x", encoded)
+		}
+		seen[command]++
+		if command == daliQueryStatus {
+			return [4]byte{2, 1, 0, 0}
+		}
+		return [4]byte{2, 1, 0xFF, 0}
+	})
+	if _, err := Collect(context.Background(), testConfig(t, addr, 0)); err != nil {
+		t.Fatal(err)
+	}
+	for command, count := range map[byte]int{daliQueryStatus: 1, daliQueryActual: 1, daliQueryGroupsLow: 1, daliQueryGroupsHigh: 1} {
+		if seen[command] != count {
+			t.Fatalf("command %#x count %d, want %d", command, seen[command], count)
+		}
+	}
+	for scene := 0; scene < 16; scene++ {
+		if seen[byte(daliQuerySceneBase+scene)] != 1 {
+			t.Fatalf("scene query %#x was not sent exactly once", daliQuerySceneBase+scene)
+		}
+	}
+	if len(seen) != 20 {
+		t.Fatalf("unexpected number of commands, saw %d want 20", len(seen))
+	}
+	for command := range seen {
+		if command < daliQueryStatus || command == 0xFF {
+			t.Fatalf("unexpected non-read command %#x", command)
+		}
 	}
 }
 
@@ -119,6 +168,22 @@ func TestListDevicesUsesDiscoveredShortAddressAndSourceScope(t *testing.T) {
 	wantNumber := deviceNumber("east-wing", "short-04")
 	if resp.List[0].DeviceNumber != wantNumber {
 		t.Fatalf("device number %q, want %q", resp.List[0].DeviceNumber, wantNumber)
+	}
+}
+
+func TestSameShortAddressOnDifferentBusesIsIsolated(t *testing.T) {
+	first := deviceNumber("east-wing", "short-04")
+	second := deviceNumber("west-wing", "short-04")
+	if first == second {
+		t.Fatal("same short address on different buses must have different platform IDs")
+	}
+	configs := map[string]map[string]any{
+		"device-east": {"bridge_host": "gateway", "source_id": "east-wing", "remote_id": "short-04"},
+		"device-west": {"bridge_host": "gateway", "source_id": "west-wing", "remote_id": "short-04"},
+	}
+	groups, _ := groupSources(configs)
+	if len(groups) != 2 {
+		t.Fatalf("different bus identities must not share a collection group, got %d", len(groups))
 	}
 }
 

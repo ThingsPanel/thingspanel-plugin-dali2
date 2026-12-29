@@ -1,4 +1,4 @@
-module github.com/ThingsPanel/thingspanel-plugin-dali2
+module github.com/ThingsPanel/thingspanel-connector-kit/connectors/dali2
 
 go 1.22
 

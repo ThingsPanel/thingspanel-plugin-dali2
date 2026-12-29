@@ -7,3 +7,7 @@ Third-party dependencies and materials in third_party/, licenses/ and third_part
 Unlisted data/reference materials are not automatically relicensed as ThingsPanel code. No real device, tenant, platform acceptance records, build packages or private credentials are included. Payment for support or services does not imply closed-source code.
 
 The SDK is ThingsPanel-owned and the maintainers have selected Apache-2.0 for it. Its licensing commit is handled separately. The pinned v1.1.0 archive historically lacked a LICENSE file; that archive and tag are not rewritten here. Dependency distribution and actual external bridge/system/vendor combinations must still preserve their applicable terms. See third_party/modules.json for the pinned module/material inventory.
+
+## Campus read-only query additions
+
+Existing Apache-2.0 grants, notices and source history remain unchanged. The additional group-membership and scene query code is covered by the separate MIT grant described in LICENSES.md; no third-party material is relicensed. SDK v1.1.0 is covered by the official retrospective Apache-2.0 grant in licenses/device-connector-sdk-go/LICENSE_SCOPE.md (official grant commit 01080bb994fe7c1f882da1a1d90f127b42854413).

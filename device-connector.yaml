@@ -6,7 +6,7 @@ metadata:
   connectorKey: dali2
   version: "1.0.0"
 spec:
-  image: thingspanel/dali2-connector:1.0.0-arm64
+  image: registry.example.com/dali2-connector:1.0.0
   httpPort: 9001
   healthCheckPath: /health
   mqttTopicPrefix: "plugin/dali2/"
