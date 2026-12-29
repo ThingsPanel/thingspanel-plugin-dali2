@@ -39,3 +39,5 @@ jobs:
         with:
           name: exact-release-receipt
           path: release.txt
+
+# Trigger approved exact-source release after enabling repository Actions.
